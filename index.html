@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Super FlowPilot v1.0 — Launch Control &amp; Countdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #F3F5F9;
+      --surface: #FFFFFF;
+      --line: #D9DFEA;
+      --fg: #121826;
+      --muted: #5A6578;
+      --signal: #2459D6;
+      --ember: #D9622B;
+      --ok: #0D9464;
+      --track: #E3E8F1;
+      --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+      --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+      --f-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+      --nav-bg: rgba(243, 245, 249, 0.88);
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0A0D14;
+        --surface: #101624;
+        --line: #223047;
+        --fg: #E6EBF3;
+        --muted: #8C98AD;
+        --signal: #58A6FF;
+        --ember: #FF8A4C;
+        --ok: #3DDC97;
+        --track: #1A2435;
+        --nav-bg: rgba(10, 13, 20, 0.86);
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0A0D14;
+      --surface: #101624;
+      --line: #223047;
+      --fg: #E6EBF3;
+      --muted: #8C98AD;
+      --signal: #58A6FF;
+      --ember: #FF8A4C;
+      --ok: #3DDC97;
+      --track: #1A2435;
+      --nav-bg: rgba(10, 13, 20, 0.86);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { animation: none !important; transition: none !important; }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--bg);
+      color: var(--fg);
+      font: 400 16px/1.6 var(--f-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      height: env(safe-area-inset-top, 0px);
+      z-index: 30;
+      background: var(--nav-bg);
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding-left: max(18px, env(safe-area-inset-left, 0px));
+      padding-right: max(18px, env(safe-area-inset-right, 0px));
+    }
+
+    h1, h2, h3 {
+      font-family: var(--f-display);
+      text-wrap: balance;
+      margin: 0;
+      line-height: 1.12;
+    }
+    h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 700; }
+    h3 { font-size: 1.1rem; font-weight: 700; }
+    p { margin: 0; max-width: 65ch; }
+
+    .mono { font-family: var(--f-mono); }
+    .eyebrow {
+      font: 600 0.74rem/1 var(--f-mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ok);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ember);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    /* Sticky Nav */
+    nav {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 20;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    nav .wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 58px;
+    }
+
+    .brand {
+      font: 700 1rem var(--f-display);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--fg);
+    }
+
+    .brand .t {
+      font: 700 0.75rem var(--f-mono);
+      color: var(--ok);
+      border: 1px solid var(--ok);
+      background: color-mix(in srgb, var(--ok) 12%, transparent);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .links {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-left: auto;
+      min-width: 0;
+    }
+    .links::-webkit-scrollbar { display: none; }
+    .links a {
+      font: 500 0.85rem var(--f-body);
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: color 0.15s, background-color 0.15s;
+    }
+    .links a:hover, .links a.on {
+      color: var(--fg);
+      background: var(--track);
+    }
+    .links a.on {
+      color: var(--signal);
+      font-weight: 600;
+    }
+
+    .theme-btn {
+      font: 600 0.75rem var(--f-mono);
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--signal); }
+
+    /* Hero */
+    .hero { padding-block: 60px 52px; }
+    .hero .wrap {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5.2vw, 3.75rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-top: 14px;
+    }
+    .hero h1 em { font-style: normal; color: var(--signal); }
+    .lede { color: var(--muted); font-size: 1.06rem; margin-top: 16px; }
+
+    .clock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 30px;
+      max-width: 520px;
+    }
+    .clock div {
+      border-top: 2px solid var(--fg);
+      padding-top: 8px;
+    }
+    .clock b {
+      display: block;
+      font: 700 clamp(2rem, 5vw, 3rem)/1 var(--f-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    .clock span {
+      font: 500 0.7rem var(--f-mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .clock div:first-child { border-color: var(--ok); }
+    .clock div:first-child b { color: var(--ok); }
+
+    .bar { margin-top: 28px; max-width: 520px; }
+    .bar .track {
+      position: relative;
+      height: 8px;
+      background: var(--track);
+      border-radius: 99px;
+      overflow: visible;
+    }
+    .bar .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      background: linear-gradient(90deg, var(--ok), var(--signal));
+      border-radius: 99px;
+    }
+    .bar .tick {
+      position: absolute;
+      top: -4px;
+      width: 2px;
+      height: 16px;
+      background: var(--muted);
+      opacity: 0.65;
+    }
+    .bar .meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font: 600 0.78rem var(--f-mono);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tilted Phone Lock Screen Mockup */
+    .phone-shot {
+      justify-self: center;
+      width: min(304px, 100%);
+      border-radius: 38px;
+      border: 6px solid #1E293B;
+      background: linear-gradient(180deg, #0A0D14 0%, #101624 100%);
+      color: #F8FAFC;
+      padding: 16px 18px 18px;
+      box-shadow: 0 32px 64px -26px rgba(10, 20, 40, 0.55);
+      transform: rotate(2.5deg);
+      transition: transform 0.25s ease;
+    }
+    .phone-shot:hover { transform: rotate(0deg); }
+    .ps-notch {
+      width: 82px;
+      height: 18px;
+      background: #04060A;
+      border-radius: 999px;
+      margin: 0 auto 14px;
+    }
+    .ps-os {
+      text-align: center;
+      padding: 8px 0 24px;
+      border-bottom: 1px dashed rgba(140, 152, 173, 0.22);
+      margin-bottom: 16px;
+    }
+    .ps-clock {
+      font: 700 2.35rem/1 var(--f-display);
+      color: rgba(248, 250, 252, 0.26);
+    }
+    .ps-os-lbl {
+      font: 500 0.6rem var(--f-mono);
+      color: rgba(140, 152, 173, 0.55);
+      margin-top: 4px;
+    }
+    .ps-cmd { font: 600 0.72rem var(--f-mono); color: #3DDC97; }
+    .ps-num { font: 700 3.2rem/1 var(--f-display); margin: 4px 0 2px; }
+    .ps-ship { font: 700 0.74rem var(--f-mono); color: #3DDC97; letter-spacing: 0.08em; }
+    .ps-sub { font-size: 0.72rem; color: #8C98AD; margin: 4px 0 12px; }
+    .ps-bar { height: 6px; background: #1A2435; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+    .ps-bar i { display: block; height: 100%; width: 4%; background: #3DDC97; }
+    .ps-meta { display: flex; justify-content: space-between; font: 600 0.64rem var(--f-mono); color: #58A6FF; margin-bottom: 12px; }
+    .ps-now {
+      background: #121927;
+      border: 1px solid #26344D;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .ps-now b { display: block; font: 700 0.64rem var(--f-mono); color: #3DDC97; }
+    .ps-now strong { display: block; font: 700 0.84rem var(--f-display); margin: 2px 0; }
+    .ps-now span { display: block; font: 500 0.64rem var(--f-mono); color: #58A6FF; }
+    .ps-tl {
+      list-style: none;
+      margin: 0 0 12px;
+      padding: 0 0 0 10px;
+      border-left: 2px solid #223047;
+      display: grid;
+      gap: 4px;
+      font: 500 0.63rem var(--f-mono);
+      color: #CBD5E1;
+    }
+    .ps-tl li.on { color: #3DDC97; font-weight: 700; }
+    .ps-foot {
+      text-align: center;
+      font: 500 0.62rem var(--f-mono);
+      color: #8C98AD;
+      padding-top: 8px;
+      border-top: 1px solid #1E293B;
+    }
+
+    section { padding-block: 64px; border-top: 1px solid var(--line); }
+    .head { display: grid; gap: 10px; margin-bottom: 32px; }
+
+    /* Busy */
+    .busy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .busy div {
+      padding: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+    .busy .load { font: 600 0.72rem var(--f-mono); color: var(--muted); letter-spacing: 0.08em; }
+    .busy .main { border-color: var(--ok); }
+    .busy .main .load { color: var(--ok); }
+
+    /* Deadline */
+    .deadline { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: start; }
+    .stamp {
+      border: 2px solid var(--ember);
+      color: var(--ember);
+      border-radius: 10px;
+      padding: 16px 24px;
+      text-align: center;
+      font-family: var(--f-mono);
+      background: var(--surface);
+    }
+    .stamp .d { font: 700 3.4rem/1 var(--f-display); }
+    .stamp .m { font-weight: 700; letter-spacing: 0.2em; }
+    .stamp .y { font-size: 0.8rem; opacity: 0.85; }
+    .deadline .why { display: grid; gap: 14px; }
+    .deadline blockquote { margin: 0; font: 600 1.35rem/1.35 var(--f-display); text-wrap: balance; }
+
+    /* Timeline */
+    .tl { list-style: none; margin: 0; padding: 0; position: relative; }
+    .tl::before {
+      content: "";
+      position: absolute;
+      left: 96px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background: var(--line);
+    }
+    .tl li {
+      display: grid;
+      grid-template-columns: 80px 32px 1fr auto;
+      gap: 0 12px;
+      align-items: start;
+      padding-block: 14px;
+    }
+    .tl .tm {
+      font: 700 1rem var(--f-mono);
+      text-align: right;
+      color: var(--muted);
+      padding-top: 1px;
+    }
+    .tl .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      background: var(--bg);
+      margin: 5px 0 0 1px;
+      position: relative;
+      z-index: 1;
+    }
+    .tl .body { display: grid; gap: 3px; min-width: 0; }
+    .tl .date {
+      font: 600 0.78rem var(--f-mono);
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .tl .dod { color: var(--muted); font-size: 0.94rem; }
+    .tl .pill {
+      font: 700 0.68rem var(--f-mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+    .tl li.done .dot { background: var(--ok); border-color: var(--ok); }
+    .tl li.done .pill { color: var(--ok); border-color: var(--ok); }
+    .tl li.now .dot {
+      background: var(--ok);
+      border-color: var(--ok);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 25%, transparent);
+    }
+    .tl li.now .tm, .tl li.now h3 { color: var(--ok); }
+    .tl li.now .pill { background: var(--ok); color: #0A0D14; border-color: var(--ok); }
+    .tl li.ship .dot { border-color: var(--ember); }
+    .tl li.ship .tm, .tl li.ship h3 { color: var(--ember); }
+
+    /* Weeks */
+    .weeks {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .weeks div {
+      padding: 20px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+      border-left: 1px solid var(--line);
+    }
+    .weeks div:first-child { border-left: 0; }
+    .weeks .r { font: 600 0.75rem var(--f-mono); color: var(--muted); }
+    .weeks .k { font: 700 1.3rem var(--f-display); }
+    .weeks div:last-child { background: color-mix(in srgb, var(--ember) 9%, var(--surface)); }
+    .weeks div:last-child .k { color: var(--ember); }
+
+    .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+    .rules div {
+      display: grid;
+      gap: 6px;
+      padding: 18px 20px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .rules .mono { font-size: 0.75rem; color: var(--ember); font-weight: 700; letter-spacing: 0.1em; }
+
+    /* Lockscreen Gallery */
+    .gallery { display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: start; }
+    .desk-card {
+      background: linear-gradient(135deg, #0A0D14 0%, #101624 100%);
+      color: #E6EBF3;
+      border: 1px solid #223047;
+      border-radius: 14px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+    }
+    .desk-right {
+      border-left: 1px solid #223047;
+      padding-left: 20px;
+    }
+    .desk-list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 9px;
+      font: 500 0.74rem var(--f-mono);
+    }
+    .desk-list li strong { color: #F8FAFC; font-family: var(--f-display); font-size: 0.86rem; display: block; }
+    .desk-list li.on strong { color: #3DDC97; }
+    .desk-list li span { color: #8C98AD; font-size: 0.68rem; }
+    .caption { font: 500 0.78rem var(--f-mono); color: var(--muted); margin-top: 8px; }
+    .notes { display: grid; gap: 8px; margin-top: 18px; padding: 0; list-style: none; }
+    .notes li { display: grid; grid-template-columns: 20px 1fr; color: var(--muted); font-size: 0.94rem; }
+    .notes li::before { content: "›"; color: var(--ok); font-weight: 700; }
+
+    /* Reminders */
+    .cal { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    .ics {
+      background: #0A0D14;
+      border: 1px solid #223047;
+      border-radius: 12px;
+      overflow-x: auto;
+      min-width: 0;
+    }
+    .ics pre {
+      margin: 0;
+      padding: 18px 20px;
+      font: 400 0.78rem/1.65 var(--f-mono);
+      color: #94A3B8;
+    }
+    .ics pre b { color: #58A6FF; font-weight: 600; }
+    .ics pre i { color: #3DDC97; font-style: normal; }
+    .steps { display: grid; gap: 14px; counter-reset: s; margin: 0; padding: 0; list-style: none; }
+    .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 6px; counter-increment: s; }
+    .steps li::before {
+      content: counter(s);
+      font: 700 0.8rem var(--f-mono);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--signal);
+      color: var(--signal);
+    }
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 10px 16px;
+      background: var(--signal);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      font: 600 0.85rem var(--f-mono);
+      cursor: pointer;
+    }
+    .dl-btn:hover { opacity: 0.92; }
+    .today {
+      margin-top: 18px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--track);
+      border-left: 3px solid var(--ok);
+      display: grid;
+      gap: 4px;
+    }
+    .today .mono { font-size: 0.74rem; color: var(--muted); }
+    .today strong { font: 700 1.05rem var(--f-display); }
+
+    /* Reflection */
+    .reflect { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+    .contrast { display: grid; gap: 12px; }
+    .contrast div {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .contrast b { font: 700 2.4rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+    .contrast .calm b { color: var(--muted); }
+    .contrast .urgent { border-color: var(--ember); }
+    .contrast .urgent b { color: var(--ember); }
+
+    footer {
+      padding-block: 36px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font: 500 0.8rem var(--f-mono);
+    }
+    footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 860px) {
+      .hero .wrap, .gallery, .cal, .reflect, .deadline, .desk-card { grid-template-columns: 1fr; }
+      .desk-right { border-left: 0; border-top: 1px solid #223047; padding-left: 0; padding-top: 16px; }
+      .phone-shot { transform: none; width: min(290px, 90%); }
+      .busy { grid-template-columns: 1fr; }
+      .weeks { grid-template-columns: 1fr 1fr; }
+      .weeks div:nth-child(3) { border-left: 0; }
+      .weeks div:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .stamp { justify-self: start; }
+    }
+
+    @media (max-width: 560px) {
+      .rules, .weeks { grid-template-columns: 1fr; }
+      .weeks div { border-left: 0; border-top: 1px solid var(--line); }
+      .weeks div:first-child { border-top: 0; }
+      .tl::before { left: 63px; }
+      .tl li { grid-template-columns: 48px 32px 1fr; }
+      .tl .pill { grid-column: 3; justify-self: start; margin-top: 6px; }
+      .tl .tm { font-size: 0.85rem; }
+      .brand .name { display: none; }
+      .hero { padding-block: 40px 32px; }
+      section { padding-block: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a href="#top" class="brand"><span class="name">FlowPilot v1.0</span><span class="t" id="navT">T-24</span></a>
+      <div class="links">
+        <a href="#busy">Busy</a>
+        <a href="#deadline">Deadline</a>
+        <a href="#plan">Plan</a>
+        <a href="#weeks">Weeks</a>
+        <a href="#lockscreen">Lock screen</a>
+        <a href="#reminders">Reminders</a>
+        <a href="#reflection">Reflection</a>
+      </div>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle color theme">Theme: Auto</button>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow">$ flowpilot --countdown · Mon, Dec 21, 2026</div>
+        <h1>FlowPilot v1.0 goes live in <em><span id="heroDays">24</span> days.</em></h1>
+        <p class="lede">A workflow automation platform: triggers, a runner with retries, three connectors, and a live monitoring dashboard — worked backward from release day.</p>
+        <div class="clock" aria-live="off">
+          <div><b id="cd-d">24</b><span>days</span></div>
+          <div><b id="cd-h">00</b><span>hours</span></div>
+          <div><b id="cd-m">00</b><span>min</span></div>
+          <div><b id="cd-s">00</b><span>sec</span></div>
+        </div>
+        <div class="bar">
+          <div class="track" id="track"><div class="fill" id="fill" style="width:4%"></div></div>
+          <div class="meta"><span id="dayN">Day 1 of 25</span><span id="pct">4%</span></div>
+        </div>
+      </div>
+
+      <!-- Self-contained Tilted Phone Lock Screen Mockup -->
+      <div class="phone-shot" aria-label="Phone lock screen preview">
+        <div class="ps-notch"></div>
+        <div class="ps-os">
+          <div class="ps-clock">09:41</div>
+          <div class="ps-os-lbl">TOP 35% CLEAR FOR OS CLOCK</div>
+        </div>
+        <div class="ps-cmd">$ flowpilot --countdown</div>
+        <div class="ps-num" id="psNum">24</div>
+        <div class="ps-ship">DAYS TO SHIP</div>
+        <div class="ps-sub">FlowPilot v1.0 · Mon, Dec 21, 2026</div>
+        <div class="ps-bar"><i id="psBar"></i></div>
+        <div class="ps-meta"><span id="psPct">4%</span><span id="psDay">DAY 1/25</span></div>
+        <div class="ps-now">
+          <b>&gt; NOW</b>
+          <strong id="psNowTitle">Scope &amp; architecture</strong>
+          <span id="psNowNext">next: Core engine in 3d</span>
+        </div>
+        <ul class="ps-tl" id="psList"></ul>
+        <div class="ps-foot">What moves FlowPilot forward today?</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="busy">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Step 1 · What's keeping me busy</div>
+          <h2>Three commitments compete for this month.</h2>
+        </div>
+        <div class="busy">
+          <div class="main">
+            <span class="load">MAIN PROJECT · ~70%</span>
+            <h3>Building FlowPilot</h3>
+            <p>End-to-end delivery of the workflow automation platform: execution engine, cron/webhook triggers, connectors, dashboard, and monitoring.</p>
+          </div>
+          <div>
+            <span class="load">RECURRING · ~20%</span>
+            <h3>Client check-ins &amp; code reviews</h3>
+            <p>Scheduled client syncs and daily pull-request reviews that come out of the same calendar and require protected focus blocks.</p>
+          </div>
+          <div>
+            <span class="load">LEARNING · ~10%</span>
+            <h3>Orchestration &amp; observability</h3>
+            <p>Personal study on durable queues, retry state machines, and structured telemetry applied directly to FlowPilot's core.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="deadline">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Step 2 · Pick one deadline</div>
+          <h2>Ship FlowPilot v1.0 to production.</h2>
+        </div>
+        <div class="deadline">
+          <div class="stamp">
+            <div class="m">DEC</div>
+            <div class="d">21</div>
+            <div class="y">MON · 2026</div>
+          </div>
+          <div class="why">
+            <blockquote>Client demos, onboarding schedules, and holiday milestones all anchor to this single date.</blockquote>
+            <p style="color:var(--muted)">Because FlowPilot coordinates five interdependent subsystems — engine, triggers, integrations, dashboard, and monitoring — any component can slip quietly without strict T-minus checkpoints. Backward planning converts one distant date into seven verifiable definitions of done.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="plan">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Step 3 · Plan backward</div>
+          <h2>Seven milestones, from release day back to today.</h2>
+          <p style="color:var(--muted)">Live status badges update automatically from today's system date.</p>
+        </div>
+        <ol class="tl" id="tl"></ol>
+      </div>
+    </section>
+
+    <section id="weeks">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Weekly focus &amp; risk rule</div>
+          <h2>One theme per week, then a protected buffer.</h2>
+        </div>
+        <div class="weeks">
+          <div><span class="r">Nov 27 – Dec 3</span><span class="k">Foundation</span><p>Lock architecture, stand up CI, and ship the workflow runner, triggers, and retry queue.</p></div>
+          <div><span class="r">Dec 4 – Dec 10</span><span class="k">Breadth</span><p>Build Slack, email, and Google Sheets connectors with auth/secrets, plus the dashboard UI.</p></div>
+          <div><span class="r">Dec 11 – Dec 17</span><span class="k">Quality</span><p>Hit hard feature freeze at T-7 (Mon, Dec 14), turn all tests green, and run the bug bash.</p></div>
+          <div><span class="r">Dec 18 – Dec 21</span><span class="k">Buffer → ship</span><p>Finalize docs &amp; staging at T-3, absorb late fixes in the 3-day buffer, and deploy v1.0.</p></div>
+        </div>
+        <div class="rules">
+          <div><span class="mono">3-DAY RISK BUFFER (T-3 → T-0)</span><p>Staging lands on Fri, Dec 18 (T-3), reserving three full days before Mon, Dec 21 strictly for release hardening and unexpected bugs.</p></div>
+          <div><span class="mono">SCOPE-CUT SLIP RULE</span><p>If any milestone slips by more than 1 day, cut scope immediately — dropping the third connector (Google Sheets) first — and never move Dec 21.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lockscreen">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Step 4 · Countdown lock screen</div>
+          <h2>The deadline, visible every time the screen wakes.</h2>
+        </div>
+        <div class="gallery">
+          <div>
+            <div class="phone-shot" style="transform:none; width:100%">
+              <div class="ps-os" style="padding:4px 0 14px; margin-bottom:12px;">
+                <div class="ps-os-lbl">TOP 35% CLEAR FOR OS CLOCK</div>
+              </div>
+              <div class="ps-cmd">$ flowpilot --countdown</div>
+              <div class="ps-num" style="font-size:2.6rem">24</div>
+              <div class="ps-ship">DAYS TO SHIP</div>
+              <div class="ps-sub">FlowPilot v1.0 · Mon, Dec 21, 2026</div>
+              <div class="ps-now">
+                <b>&gt; NOW</b>
+                <strong>Scope &amp; architecture</strong>
+                <span>next: Core engine in 3d</span>
+              </div>
+              <div class="ps-foot">What moves FlowPilot forward today?</div>
+            </div>
+            <div class="caption">Phone · 1179×2556</div>
+          </div>
+
+          <div>
+            <div class="desk-card">
+              <div>
+                <div class="ps-cmd">$ flowpilot --countdown</div>
+                <div class="ps-num" style="font-size:3.4rem">24</div>
+                <div class="ps-ship">DAYS TO SHIP</div>
+                <div class="ps-sub">FlowPilot v1.0 · Mon, Dec 21, 2026</div>
+                <div class="ps-bar" style="margin-top:14px"><i></i></div>
+                <div class="ps-meta"><span>4%</span><span>DAY 1/25</span></div>
+                <div class="ps-now" style="margin-bottom:0">
+                  <b>&gt; NOW</b>
+                  <strong>Scope &amp; architecture</strong>
+                  <span>next: Core engine in 3d</span>
+                </div>
+              </div>
+              <div class="desk-right">
+                <div class="ps-cmd" style="color:#58A6FF">// BACKWARD PLAN</div>
+                <ul class="desk-list">
+                  <li class="on">T-24 · NOV 27 <strong>Scope &amp; architecture</strong><span>3 automations, stack locked, repo + CI</span></li>
+                  <li>T-21 · NOV 30 <strong>Core engine</strong><span>Runner, cron/webhook triggers, retries</span></li>
+                  <li>T-14 · DEC 07 <strong>Integrations</strong><span>Slack, email, Sheets; auth &amp; secrets</span></li>
+                  <li>T-10 · DEC 11 <strong>Dashboard &amp; monitoring</strong><span>Flow UI, execution logs, alerts</span></li>
+                  <li>T-7 · DEC 14 <strong>Feature freeze &amp; testing</strong><span>Unit, integration, E2E; bug bash</span></li>
+                  <li>T-3 · DEC 18 <strong>Docs &amp; staging</strong><span>Guide, staging deploy, demo video</span></li>
+                  <li>T-0 · DEC 21 <strong>v1.0 production release</strong><span>Prod deploy + live demo</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="caption">Desktop · 1920×1080</div>
+            <ul class="notes">
+              <li>Top ~35% of the mobile wallpaper remains empty so OS clock widgets never collide with the counter.</li>
+              <li>The <code>&gt; NOW</code> card isolates today's active milestone and the exact countdown to the next checkpoint.</li>
+              <li>Progress bar ticks map all 7 milestones visually along the 25-day timeline.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reminders">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow">Step 5 · Daily reminders</div>
+          <h2>Automated calendar checkpoints &amp; daily stand-up.</h2>
+        </div>
+        <div class="cal">
+          <div>
+            <ol class="steps">
+              <li><p><strong>Seven all-day milestone events.</strong> Scheduled on each T-minus date with the Definition of Done and an evening-before alert (<code>TRIGGER:-PT15H</code>).</p></li>
+              <li><p><strong>Daily 09:00–09:15 stand-up.</strong> Repeats daily through Dec 21, 2026 asking: <em>"FlowPilot stand-up: what moves v1.0 forward today?"</em></p></li>
+              <li><p><strong>One-click import.</strong> Download <code>reminders.ics</code> below and open in Apple Calendar, Google Calendar, or Outlook.</p></li>
+            </ol>
+            <button type="button" class="dl-btn" id="dlIcsBtn">Download reminders.ics</button>
+            <div class="today">
+              <span class="mono" id="todayLbl">TODAY'S STAND-UP · FRI NOV 27</span>
+              <strong id="todayTxt">Lock the stack and get CI green.</strong>
+            </div>
+          </div>
+
+          <div class="ics"><pre><b>BEGIN</b>:VCALENDAR
+<b>VERSION</b>:2.0
+<b>PRODID</b>:-//FlowPilot//Countdown Mission v1.0//EN
+<b>BEGIN</b>:VEVENT
+<b>SUMMARY</b>:FlowPilot T-7: Feature freeze &amp; testing
+<b>DTSTART</b>;VALUE=DATE:<i>20261214</i>
+<b>DESCRIPTION</b>:Definition of Done: Unit\, integration\, E2E green\; bug bash done.
+<b>BEGIN</b>:VALARM
+<b>TRIGGER</b>:<i>-PT15H</i>
+<b>END</b>:VALARM
+<b>END</b>:VEVENT
+
+<b>BEGIN</b>:VEVENT
+<b>SUMMARY</b>:FlowPilot stand-up: what moves v1.0 forward today?
+<b>DTSTART</b>:<i>20261127T090000</i>
+<b>DTEND</b>:<i>20261127T091500</i>
+<b>RRULE</b>:FREQ=DAILY;UNTIL=<i>20261221T235959</i>
+<b>END</b>:VEVENT
+<b>END</b>:VCALENDAR</pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reflection">
+      <div class="wrap reflect">
+        <div class="head" style="margin:0">
+          <div class="eyebrow">Step 6 · Reflection</div>
+          <h2>Backward planning shifted the urgency immediately.</h2>
+          <p style="color:var(--muted)">Twenty-four days to ship feels comfortable on paper. Counting backward shows that feature freeze arrives in just 17 days at T-7 (Mon, Dec 14), which feels urgent and leaves zero room for silent drift. Keeping the lock screen visible on every unlock turns passive screen checks into daily execution focus.</p>
+        </div>
+        <div class="contrast">
+          <div class="calm"><b id="rfShip">24</b><span>days until ship (T-0). Feels comfortable.</span></div>
+          <div class="urgent"><b id="rfFreeze">17</b><span>days until feature freeze (T-7). Feels urgent.</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>FlowPilot v1.0 · What moves FlowPilot forward today?</span>
+      <span id="foot">T-24 · Mon, Dec 21, 2026</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var DAY = 864e5;
+      var START = new Date(2026, 10, 27);
+      var SHIP = new Date(2026, 11, 21);
+
+      var M = [
+        ["2026-11-27", "Scope & architecture", "3 core automations chosen, stack locked, repo + CI running", "Lock the stack and get CI green."],
+        ["2026-11-30", "Core engine", "Workflow runner, cron & webhook triggers, task queue with retries", "Get one flow running end to end."],
+        ["2026-12-07", "Integrations", "Slack, email, Google Sheets connectors; auth & secrets", "Finish one connector before starting the next."],
+        ["2026-12-11", "Dashboard & monitoring", "Web UI to build/run flows, execution logs, failure alerts", "Make every run visible in the logs."],
+        ["2026-12-14", "Feature freeze & testing", "Unit, integration, E2E green; bug bash done", "No new features. Fix and test."],
+        ["2026-12-18", "Docs & staging", "README + user guide, staging deploy, demo video, release notes", "Write it down and deploy to staging."],
+        ["2026-12-21", "v1.0 production release", "Production deploy, live demo delivered", "Ship v1.0 to production."]
+      ].map(function (m) {
+        var p = m[0].split("-");
+        return { iso: m[0], d: new Date(+p[0], p[1] - 1, +p[2]), n: m[1], dod: m[2], tip: m[3] };
+      });
+
+      function today() {
+        var n = new Date();
+        return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+      }
+      function days(a, b) { return Math.round((b - a) / DAY); }
+      function fmt(d, o) { return d.toLocaleDateString("en-US", o); }
+      function $(id) { return document.getElementById(id); }
+
+      var t = today();
+      var total = days(START, SHIP) + 1;
+      var left = Math.max(0, days(t, SHIP));
+      var dayN = Math.min(total, Math.max(1, days(START, t) + 1));
+      var cur = 0;
+      M.forEach(function (m, i) { if (m.d <= t) cur = i; });
+
+      // Render Timeline & Phone Mini-Timeline
+      var tl = $("tl");
+      var psList = $("psList");
+
+      M.forEach(function (m, i) {
+        var li = document.createElement("li");
+        var tm = days(m.d, SHIP);
+        var state = i < cur ? "done" : i === cur ? "now" : "upcoming";
+        if (t < START) state = "upcoming";
+        li.className = state + (i === M.length - 1 ? " ship" : "");
+        var label = state === "done" ? "Done" : state === "now" ? "Now" : "In " + days(t, m.d) + "d";
+
+        li.innerHTML =
+          '<span class="tm">T-' + tm + '</span>' +
+          '<span class="dot"></span>' +
+          '<div class="body"><span class="date">' + fmt(m.d, { weekday: "short", month: "short", day: "numeric" }) +
+          '</span><h3></h3><p class="dod"></p></div>' +
+          '<span class="pill">' + label + '</span>';
+        li.querySelector("h3").textContent = m.n;
+        li.querySelector(".dod").textContent = m.dod;
+        tl.appendChild(li);
+
+        var pli = document.createElement("li");
+        if (state === "now") pli.className = "on";
+        pli.textContent = "T-" + tm + " · " + fmt(m.d, { month: "short", day: "numeric" }) + " · " + m.n;
+        psList.appendChild(pli);
+      });
+
+      // Progress Bar Ticks & Labels
+      var track = $("track");
+      M.forEach(function (m) {
+        var s = document.createElement("span");
+        s.className = "tick";
+        s.style.left = ((days(START, m.d) + 0.5) / total * 100) + "%";
+        track.appendChild(s);
+      });
+
+      var pct = Math.round(dayN / total * 100);
+      $("fill").style.width = pct + "%";
+      $("pct").textContent = pct + "%";
+      $("dayN").textContent = "Day " + dayN + " of " + total;
+
+      $("navT").textContent = "T-" + left;
+      $("heroDays").textContent = left;
+      $("psNum").textContent = left;
+      $("psBar").style.width = pct + "%";
+      $("psPct").textContent = pct + "%";
+      $("psDay").textContent = "DAY " + dayN + "/" + total;
+      $("psNowTitle").textContent = M[cur].n;
+
+      var nextM = M[Math.min(M.length - 1, cur + 1)];
+      var nextDiff = Math.max(0, days(t, nextM.d));
+      $("psNowNext").textContent = cur < M.length - 1 ? ("next: " + nextM.n + " in " + nextDiff + "d") : "final release target";
+
+      $("rfShip").textContent = left;
+      $("rfFreeze").textContent = Math.max(0, days(t, M[4].d));
+      $("foot").textContent = "T-" + left + " · Mon, Dec 21, 2026";
+      $("todayLbl").textContent = "TODAY'S STAND-UP · " + fmt(t, { weekday: "short", month: "short", day: "numeric" }).toUpperCase().replace(",", "");
+      $("todayTxt").textContent = M[cur].tip;
+
+      // Live Clock to Dec 21, 2026 00:00 Local
+      function pad(n) { return String(n).padStart(2, "0"); }
+      function tick() {
+        var ms = Math.max(0, SHIP - new Date());
+        $("cd-d").textContent = Math.floor(ms / DAY);
+        $("cd-h").textContent = pad(Math.floor(ms / 36e5) % 24);
+        $("cd-m").textContent = pad(Math.floor(ms / 6e4) % 60);
+        $("cd-s").textContent = pad(Math.floor(ms / 1e3) % 60);
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      // Theme Switcher (Auto -> Dark -> Light)
+      var modes = ["auto", "dark", "light"];
+      var modeIdx = 0;
+      $("themeBtn").addEventListener("click", function () {
+        modeIdx = (modeIdx + 1) % modes.length;
+        var mode = modes[modeIdx];
+        if (mode === "auto") {
+          document.documentElement.removeAttribute("data-theme");
+          this.textContent = "Theme: Auto";
+        } else {
+          document.documentElement.setAttribute("data-theme", mode);
+          this.textContent = "Theme: " + mode[0].toUpperCase() + mode.slice(1);
+        }
+      });
+
+      // Download Valid CRLF reminders.ics
+      $("dlIcsBtn").addEventListener("click", function () {
+        var lines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//FlowPilot//Countdown Mission v1.0//EN",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH"
+        ];
+        M.forEach(function (m) {
+          var tm = days(m.d, SHIP);
+          var dtStart = m.iso.replace(/-/g, "");
+          var nextDay = new Date(m.d.getTime() + DAY);
+          var dtEnd = nextDay.getFullYear() + pad(nextDay.getMonth() + 1) + pad(nextDay.getDate());
+          lines.push(
+            "BEGIN:VEVENT",
+            "UID:flowpilot-t" + tm + "-" + dtStart + "@flowpilot.dev",
+            "DTSTAMP:20261127T120000Z",
+            "DTSTART;VALUE=DATE:" + dtStart,
+            "DTEND;VALUE=DATE:" + dtEnd,
+            "SUMMARY:FlowPilot T-" + tm + ": " + m.n,
+            "DESCRIPTION:Definition of Done: " + m.dod.replace(/,/g, "\\,").replace(/;/g, "\\;"),
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:Tomorrow: FlowPilot T-" + tm + " - " + m.n,
+            "TRIGGER:-PT15H",
+            "END:VALARM",
+            "END:VEVENT"
+          );
+        });
+        lines.push(
+          "BEGIN:VEVENT",
+          "UID:flowpilot-daily-standup-2026@flowpilot.dev",
+          "DTSTAMP:20261127T120000Z",
+          "DTSTART:20261127T090000",
+          "DTEND:20261127T091500",
+          "RRULE:FREQ=DAILY;UNTIL=20261221T235959",
+          "SUMMARY:FlowPilot stand-up: what moves v1.0 forward today?",
+          "DESCRIPTION:15-minute daily checkpoint: check T-minus status\\, enforce the 1-day slip scope-cut rule\\, and execute today's priority.",
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:FlowPilot stand-up: what moves v1.0 forward today?",
+          "TRIGGER:PT0S",
+          "END:VALARM",
+          "END:VEVENT",
+          "END:VCALENDAR"
+        );
+        var blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "reminders.ics";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      // Active Nav Link Highlighting
+      var links = [].slice.call(document.querySelectorAll(".links a"));
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) {
+              links.forEach(function (a) {
+                a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id);
+              });
+            }
+          });
+        }, { rootMargin: "-40% 0px -55% 0px" });
+        document.querySelectorAll("main section").forEach(function (s) { io.observe(s); });
+      }
+    })();
+  </script>
+</body>
+</html>
